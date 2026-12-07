@@ -1,6 +1,5 @@
-/* مهندسیار — سرویس‌ورکر آفلاین | نسخهٔ my-v20 */
-   کش کردن پوستهٔ برنامه شامل فایل‌های هش‌دار JS/CSS که از index.html استخراج می‌شوند */
-const VERSION = 'my-v20';
+/* مهندسیار — سرویس‌ورکر آفلاین | نسخهٔ my-v27 | کش پوستهٔ برنامه (JS/CSS هش‌دار) */
+const VERSION = 'my-v27';
 const SCOPE = self.registration.scope;
 const CORE = [
   './',
