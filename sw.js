@@ -1,5 +1,5 @@
-/* مهندسیار — سرویس‌ورکر آفلاین | نسخهٔ my-v28 | کش پوستهٔ برنامه (JS/CSS هش‌دار) */
-const VERSION = 'my-v28';
+/* مهندسیار — سرویس‌ورکر آفلاین | نسخهٔ my-v29 | کش پوستهٔ برنامه (JS/CSS هش‌دار) */
+const VERSION = 'my-v29';
 const SCOPE = self.registration.scope;
 const CORE = [
   './',
