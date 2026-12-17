@@ -1,0 +1,184 @@
+name: Fix v29 paths (move files)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/fix-v29-paths.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fix-v29-paths
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Move files with hash verification
+        shell: python3 {0}
+        run: |
+          import hashlib, os, subprocess, sys
+
+          # target | expected git blob sha1 | candidate root sources (first match wins)
+          MOVES = [
+              ('assets/PdfViewer-DRtUwCYd.js', '6e46f4291d8f14783b01637cfd04fa0258acb6d7', ['PdfViewer-DRtUwCYd.js', 'assets__PdfViewer-DRtUwCYd.js']),
+              ('assets/index-X5sgRK8w.js', '5a2cf7bd15d46dbd1b2a2e9418988ad490447a18', ['assets__index-X5sgRK8w.js', 'index-X5sgRK8w.js']),
+              ('assets/pdf-Csa3tt2Q.js', 'c6eff064d670039804bf46a27a56125eef9d9209', ['assets__pdf-Csa3tt2Q.js', 'pdf-Csa3tt2Q.js']),
+              ('pdfjs/cmaps/LICENSE', 'b1ad168ad0dd09b578cafec31d2666049b4d8718', ['cmaps__LICENSE']),
+              ('pdfjs/iccs/CGATS001Compat-v2-micro.icc', 'b5a73495bfc7509837b300800d8197d94e83fab7', ['CGATS001Compat-v2-micro.icc', 'iccs__CGATS001Compat-v2-micro.icc']),
+              ('pdfjs/iccs/LICENSE', '4ee29e090cbd37377041c696bed983e66641d7cc', ['LICENSE', 'iccs__LICENSE']),
+              ('pdfjs/standard_fonts/FoxitDingbats.pfb', '30d52963e281dcd7e6dd70555340fc987d3568ef', ['FoxitDingbats.pfb', 'standard_fonts__FoxitDingbats.pfb']),
+              ('pdfjs/standard_fonts/FoxitFixed.pfb', 'f12dcbce52babb40fb61765aa46ddf47e3846511', ['FoxitFixed.pfb', 'standard_fonts__FoxitFixed.pfb']),
+              ('pdfjs/standard_fonts/FoxitFixedBold.pfb', 'cf8e24aee5962ebcf7e4d58d932cc3321f3cdd38', ['FoxitFixedBold.pfb', 'standard_fonts__FoxitFixedBold.pfb']),
+              ('pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb', 'd2880017c25716417f837a1c26044a0342fa3f9a', ['FoxitFixedBoldItalic.pfb', 'standard_fonts__FoxitFixedBoldItalic.pfb']),
+              ('pdfjs/standard_fonts/FoxitFixedItalic.pfb', 'd71697d4b638737a5545dd0cb28cba8f613e4eec', ['FoxitFixedItalic.pfb', 'standard_fonts__FoxitFixedItalic.pfb']),
+              ('pdfjs/standard_fonts/FoxitSerif.pfb', '3fa682efbb4b1d1941194a5dd8b78f39b33b72b0', ['FoxitSerif.pfb', 'standard_fonts__FoxitSerif.pfb']),
+              ('pdfjs/standard_fonts/FoxitSerifBold.pfb', 'ff7c6ddecf6b689d93823c4c2a8c41e6e058de46', ['FoxitSerifBold.pfb', 'standard_fonts__FoxitSerifBold.pfb']),
+              ('pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb', '460231fb88a0083e577ed534760307d7779fd82f', ['FoxitSerifBoldItalic.pfb', 'standard_fonts__FoxitSerifBoldItalic.pfb']),
+              ('pdfjs/standard_fonts/FoxitSerifItalic.pfb', 'd03a7c781e1a2b91481103dc3227a6bdca4a461c', ['FoxitSerifItalic.pfb', 'standard_fonts__FoxitSerifItalic.pfb']),
+              ('pdfjs/standard_fonts/FoxitSymbol.pfb', 'c8f9bca78c2f89ce40dff0afe6cdd7068061b3e6', ['FoxitSymbol.pfb', 'standard_fonts__FoxitSymbol.pfb']),
+              ('pdfjs/standard_fonts/LICENSE_FOXIT', '8b4ed6dddf22b2fcc9f7f520cd23613b49307fa0', ['LICENSE_FOXIT', 'standard_fonts__LICENSE_FOXIT']),
+              ('pdfjs/standard_fonts/LICENSE_LIBERATION', '213c182658826562cdcc02472a4e0869e225f64d', ['LICENSE_LIBERATION', 'standard_fonts__LICENSE_LIBERATION']),
+              ('pdfjs/standard_fonts/LiberationSans-Bold.ttf', 'ee2371540417ffbc652745b059effa260430179f', ['LiberationSans-Bold.ttf', 'standard_fonts__LiberationSans-Bold.ttf']),
+              ('pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf', '42b5717ddb92dc6e85edc72fb5c3a798b380902e', ['LiberationSans-BoldItalic.ttf', 'standard_fonts__LiberationSans-BoldItalic.ttf']),
+              ('pdfjs/standard_fonts/LiberationSans-Italic.ttf', '0cf61263494608cbf1fccecce606bc01a247d1e4', ['LiberationSans-Italic.ttf', 'standard_fonts__LiberationSans-Italic.ttf']),
+              ('pdfjs/standard_fonts/LiberationSans-Regular.ttf', '366d1489cdde3523e488ed1ee85583618fb0c120', ['LiberationSans-Regular.ttf', 'standard_fonts__LiberationSans-Regular.ttf']),
+              ('pdfjs/wasm/LICENSE_JBIG2', '37a329c636c65ab5fde4e471dc0bdf9b61d313cd', ['LICENSE_JBIG2', 'wasm__LICENSE_JBIG2']),
+              ('pdfjs/wasm/LICENSE_OPENJPEG', 'e8fa41040dfbe8be524cac5b1bb19d60c6eb0320', ['LICENSE_OPENJPEG', 'wasm__LICENSE_OPENJPEG']),
+              ('pdfjs/wasm/LICENSE_PDFJS_JBIG2', 'f1845baf6613d744626e975ec933de7cdde1f915', ['LICENSE_PDFJS_JBIG2', 'wasm__LICENSE_PDFJS_JBIG2']),
+              ('pdfjs/wasm/LICENSE_PDFJS_OPENJPEG', '623929b849547b81e8d1f025f66ac0e347e27b88', ['LICENSE_PDFJS_OPENJPEG', 'wasm__LICENSE_PDFJS_OPENJPEG']),
+              ('pdfjs/wasm/LICENSE_PDFJS_QCMS', '9cf106272ac3b56b0c4c80218e8fc10a664ca5f4', ['LICENSE_PDFJS_QCMS', 'wasm__LICENSE_PDFJS_QCMS']),
+              ('pdfjs/wasm/LICENSE_PDFJS_QUICKJS', '0417c6e580cc14211fe01ca0f27eb1501e237358', ['LICENSE_PDFJS_QUICKJS', 'wasm__LICENSE_PDFJS_QUICKJS']),
+              ('pdfjs/wasm/LICENSE_QCMS', 'eec8246dfa81e83f19dae23f6c1fbf51720908c0', ['LICENSE_QCMS', 'wasm__LICENSE_QCMS']),
+              ('pdfjs/wasm/LICENSE_QUICKJS', '2cf449dd3eea4291da7470bd322211b61981ccd8', ['LICENSE_QUICKJS', 'wasm__LICENSE_QUICKJS']),
+              ('pdfjs/wasm/jbig2.wasm', '0f600760ccaa6e7cfee1ce406807a8c6f7a22cb9', ['jbig2.wasm', 'wasm__jbig2.wasm']),
+              ('pdfjs/wasm/jbig2_nowasm_fallback.js', '6f11389f3da187cb65e13692d8fb661b6a912237', ['jbig2_nowasm_fallback.js', 'wasm__jbig2_nowasm_fallback.js']),
+              ('pdfjs/wasm/openjpeg.wasm', 'f88bf82205e826ee030fdb830bf7e05846ede5d2', ['openjpeg.wasm', 'wasm__openjpeg.wasm']),
+              ('pdfjs/wasm/openjpeg_nowasm_fallback.js', '230e31d1af73a70ad5a6e97bbf6b1abcb7d6dbcb', ['openjpeg_nowasm_fallback.js', 'wasm__openjpeg_nowasm_fallback.js']),
+              ('pdfjs/wasm/qcms_bg.wasm', 'ea1d07bc4439d034d5a188bb78ef317c33f56787', ['qcms_bg.wasm', 'wasm__qcms_bg.wasm']),
+              ('pdfjs/cmaps/Ext-H.bcmap', '3b5cde44dbaf7f78c716c3705590ae28e9bed265', ['Ext-H.bcmap']),
+              ('pdfjs/cmaps/Ext-V.bcmap', '4999ca40412b66e87c56870c80cff32212483ee8', ['Ext-V.bcmap']),
+              ('pdfjs/cmaps/H.bcmap', '7b24ea4629d0d4cc9f0cd5852edde324156ef0b1', ['H.bcmap']),
+              ('pdfjs/cmaps/Hankaku.bcmap', '4b8ec7fcef466bc4090dc13c8edb354cb94d0b67', ['Hankaku.bcmap']),
+              ('pdfjs/cmaps/Hiragana.bcmap', '17e983e77264c62ee149d1c8ec576a23e8f90eda', ['Hiragana.bcmap']),
+              ('pdfjs/cmaps/Katakana.bcmap', '524303c4f0c20e6cd19aa1d35805e98c2c05cb7c', ['Katakana.bcmap']),
+              ('pdfjs/cmaps/Roman.bcmap', 'f896dcf1c7fb118fc491094edd6244e16856d586', ['Roman.bcmap']),
+              ('pdfjs/cmaps/V.bcmap', 'fdec9906621904180f42bd5c91f377397fd6cf95', ['V.bcmap']),
+              ('pdfjs/cmaps/WP-Symbol.bcmap', '46729bbf30f3b2f176492d907fb8ca3f6a1e3026', ['WP-Symbol.bcmap']),
+          ]
+
+          def blob_sha(p):
+              d = open(p, 'rb').read()
+              return hashlib.sha1(b'blob %d\0' % len(d) + d).hexdigest()
+
+          def git(*a):
+              r = subprocess.run(['git', *a], capture_output=True, text=True)
+              if r.returncode:
+                  print(r.stdout, r.stderr, file=sys.stderr); sys.exit(1)
+              return r.stdout.strip()
+
+          moved, skipped, failed = [], [], []
+
+          for target, sha, sources in MOVES:
+              if os.path.exists(target):
+                  if blob_sha(target) == sha:
+                      skipped.append(target + ' (already correct)')
+                      continue
+                  failed.append(target + ' (exists with DIFFERENT content)')
+                  continue
+
+              src = None
+              for cand in sources:
+                  if os.path.exists(cand) and blob_sha(cand) == sha:
+                      src = cand
+                      break
+              if src is None:
+                  failed.append(target + ' (no source with expected hash)')
+                  continue
+
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              git('mv', src, target)
+
+              if blob_sha(target) != sha:
+                  failed.append(target + ' (hash mismatch after move)')
+                  continue
+              moved.append(target + ' <- ' + src)
+
+          for line in moved:   print('MOVED   ', line)
+          for line in skipped: print('SKIPPED ', line)
+          for line in failed:  print('FAILED  ', line)
+          print('TOTAL moved=%d skipped=%d failed=%d' % (len(moved), len(skipped), len(failed)))
+
+          if failed:
+              sys.exit(1)
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit (already applied)."
+            exit 0
+          fi
+          git commit -m "v29: move assets and pdfjs files into correct folders"
+          git push
+
+      - name: Verify live URLs
+        run: |
+          python3 - <<'PY'
+          import re, sys, urllib.request, urllib.error, time
+
+          BASE = "https://reza1235677.github.io/Mohandesyar/"
+          time.sleep(15)
+
+          def status(url):
+              try:
+                  req = urllib.request.Request(url, method="HEAD")
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      return r.status
+              except urllib.error.HTTPError as e:
+                  return e.code
+              except Exception as e:
+                  return str(e)
+
+          html = urllib.request.urlopen(BASE, timeout=20).read().decode("utf-8", "ignore")
+          refs = set(re.findall(r'(?:src|href)="([^"]+)"', html))
+          refs |= set(re.findall(r'"(\./assets/[^"]+)"', html))
+
+          print("== index.html refs ==")
+          bad = 0
+          for ref in sorted(refs):
+              if ref.startswith(("http", "data:", "#", "mailto:")):
+                  continue
+              url = BASE + ref.lstrip("./")
+              s = status(url)
+              print(s, ref)
+              if s != 200:
+                  bad += 1
+
+          print("== key files ==")
+          for p in ["sw.js", "manifest.webmanifest", "assets/index-DwDGccft.css",
+                    "assets/index-X5sgRK8w.js", "assets/PdfViewer-DRtUwCYd.js",
+                    "assets/pdf-Csa3tt2Q.js", "pdfjs/wasm/jbig2.wasm",
+                    "pdfjs/iccs/CGATS001Compat-v2-micro.icc",
+                    "pdfjs/standard_fonts/FoxitSerif.pfb",
+                    "pdfjs/cmaps/LICENSE"]:
+              s = status(BASE + p)
+              print(s, p)
+              if s != 200:
+                  bad += 1
+
+          sw = urllib.request.urlopen(BASE + "sw.js", timeout=20).read().decode("utf-8", "ignore")
+          print("sw.js version:", "my-v29" if "my-v29" in sw else "NOT my-v29")
+          print("BAD:", bad)
+          print("VERIFY DONE")
+          PY
